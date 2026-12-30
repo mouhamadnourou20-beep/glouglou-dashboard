@@ -30,4 +30,4 @@ Les recommandations sont des pistes descriptives à tester, affichées à partir
 
 `data/ventes_test.csv` contient 40 lignes entièrement fictives sur 14 jours. Il sert à la démonstration et ne correspond pas à des ventes réelles.
 
-Pour les données confidentielles stockées localement, utilisez `data/prive/` : ce dossier est ignoré par Git. L'application ne sauvegarde pas les fichiers importés et ne transmet pas les données à un service externe.
+Pour les données confidentielles stockées localement, utilisez `data/prive/` : ce dossier est ignoré par Git. L'application ne sauvegarde pas les fichiers importés. Lancée sur votre ordinateur, elle n'envoie pas vos ventes en ligne. Dans la version hébergée, les fichiers importés passent par les serveurs de l'hébergeur (Streamlit Community Cloud) : n'y importez pas de données confidentielles.
