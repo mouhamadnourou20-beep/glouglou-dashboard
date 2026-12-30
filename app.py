@@ -24,6 +24,11 @@ def _formater_fcfa(valeur: float) -> str:
     return f"{valeur:,.0f} FCFA".replace(",", " ")
 
 
+def _formater_quantite(valeur: float) -> str:
+    texte = f"{valeur:,.2f}".rstrip("0").rstrip(".")
+    return texte.replace(",", " ").replace(".", ",")
+
+
 def _colonnes_a_afficher(donnees: pd.DataFrame) -> pd.DataFrame:
     colonnes_internes = [
         colonne for colonne in donnees.columns if colonne.startswith("_")
@@ -201,16 +206,16 @@ def main() -> None:
 
     st.subheader("Indicateurs de la sélection")
     indicateurs = calculer_indicateurs(selection)
-    colonnes = st.columns(3)
-    colonnes[0].metric(
+    # Deux colonnes : avec trois, les gros montants étaient coupés.
+    haut = st.columns(2)
+    bas = st.columns(2)
+    haut[0].metric(
         "Chiffre d'affaires", _formater_fcfa(indicateurs["chiffre_affaires"])
     )
-    colonnes[1].metric("Transactions", f"{indicateurs['transactions']:,}".replace(",", " "))
-    colonnes[2].metric(
-        "Quantité vendue", f"{indicateurs['quantite']:,}".replace(",", " ")
-    )
+    bas[0].metric("Transactions", f"{indicateurs['transactions']:,}".replace(",", " "))
+    bas[1].metric("Quantité vendue", _formater_quantite(indicateurs["quantite"]))
     if rapport.benefice_disponible and indicateurs["benefice_brut"] is not None:
-        st.metric(
+        haut[1].metric(
             "Bénéfice brut estimé",
             _formater_fcfa(indicateurs["benefice_brut"]),
         )

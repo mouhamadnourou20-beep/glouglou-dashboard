@@ -6,4 +6,4 @@
 4. **Phase 4 – Tableau interactif** : filtres de période, produit et format, totaux filtrés et export CSV. *(Réalisée)*
 5. **Phase 5 – Recommandations** : pistes descriptives avec seuil minimum de 30 transactions, sans prédiction. *(Réalisée)*
 6. **Phase 6 – Tests et qualité** : tests des imports, validations, calculs et recommandations. *(Réalisée)*
-7. **Phase 7 – Finalisation** : documentation, vérification du lancement et préparation éventuelle du déploiement. *(En cours)*
+7. **Phase 7 – Finalisation** : documentation, vérification du lancement et déploiement sur Streamlit Community Cloud. *(Réalisée)*

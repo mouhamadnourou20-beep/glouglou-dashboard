@@ -2,6 +2,10 @@
 
 Tableau de bord Streamlit pour importer et analyser les ventes d'un petit commerce.
 
+**[Essayer l'application en ligne](https://mouhamadnourou20-beep-glouglou-dashboard-app-qg9nkm.streamlit.app/)** : elle s'ouvre avec des ventes fictives.
+
+![Tableau de bord Glou Glou : filtres, indicateurs et chiffre d'affaires par produit, avec des ventes fictives](docs/apercu.png)
+
 ## Installation sous Windows
 
 Dans PowerShell, depuis le dossier du projet :

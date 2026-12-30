@@ -81,3 +81,22 @@ def test_nouveau_fichier_demande_une_nouvelle_analyse():
     page.button[0].click().run()
 
     assert lire_transactions(page) == "1"
+
+
+@pytest.mark.parametrize(
+    ("quantite", "attendu"),
+    [("1200", "1 200"), ("1.5", "1,5")],
+    ids=["entiere", "decimale"],
+)
+def test_quantite_affichee_sans_decimale_inutile(quantite, attendu):
+    contenu = (
+        "Date,Produit,Format,Quantite,Prix_unitaire_FCFA,Chiffre_affaires_FCFA\n"
+        f"2025-03-01,gingembre,33 cl,{quantite},100,{float(quantite) * 100}\n"
+    ).encode("utf-8")
+    page = AppTest.from_file(CHEMIN_APP, default_timeout=30).run()
+    page.file_uploader[0].set_value(("ventes.csv", contenu, "text/csv")).run()
+
+    page.button[0].click().run()
+
+    valeurs = {metrique.label: metrique.value for metrique in page.metric}
+    assert valeurs["Quantité vendue"] == attendu
