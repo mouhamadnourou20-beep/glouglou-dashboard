@@ -1,0 +1,33 @@
+# Glou Glou Dashboard
+
+Tableau de bord Streamlit pour importer et analyser les ventes d'un petit commerce.
+
+## Installation sous Windows
+
+Dans PowerShell, depuis le dossier du projet :
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+## Importer un fichier
+
+Dans l'application, choisissez un fichier `.csv` ou `.xlsx` (10 Mo maximum). Pour Excel, l'application lit la première feuille. Les fichiers restent en mémoire et ne sont pas enregistrés par le tableau de bord.
+
+Les colonnes obligatoires sont :
+
+`Date`, `Produit`, `Format`, `Quantite`, `Prix_unitaire_FCFA`, `Chiffre_affaires_FCFA`
+
+Les autres colonnes sont facultatives. `Remise_FCFA` est soustraite du produit quantité × prix ; si la colonne est absente, la remise vaut zéro. `Mode_paiement` permet d'afficher la répartition des paiements. Pour le bénéfice brut, `Cout_produits_FCFA` est utilisé directement s'il est complet ; sinon, `Cout_unitaire_FCFA` peut être multiplié par la quantité s'il est complet. Les coûts manquants ou invalides ne sont pas inventés.
+
+Le rapport de validation signale les valeurs manquantes, les dates illisibles, les doublons, les quantités/prix non positifs et les chiffres d'affaires incohérents. Les anomalies doivent être vérifiées dans le fichier source ; l'application ne corrige ni ne supprime silencieusement les ventes.
+
+Les recommandations sont des pistes descriptives à tester, affichées à partir de 30 transactions ; elles ne prédisent pas les ventes futures.
+
+## Données de démonstration et confidentialité
+
+`data/ventes_test.csv` contient 40 lignes entièrement fictives sur 14 jours. Il sert à la démonstration et ne correspond pas à des ventes réelles.
+
+Pour les données confidentielles stockées localement, utilisez `data/prive/` : ce dossier est ignoré par Git. L'application ne sauvegarde pas les fichiers importés et ne transmet pas les données à un service externe.
