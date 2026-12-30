@@ -50,6 +50,41 @@ def test_charge_classeur_excel():
     assert resultat.iloc[0]["Produit"] == "foléré"
 
 
+def creer_classeur(feuilles: dict[str, pd.DataFrame]) -> FichierTest:
+    contenu = io.BytesIO()
+    with pd.ExcelWriter(contenu, engine="openpyxl") as classeur:
+        for nom, donnees in feuilles.items():
+            donnees.to_excel(classeur, sheet_name=nom, index=False)
+    return FichierTest("ventes.xlsx", contenu.getvalue())
+
+
+@pytest.mark.parametrize("nom_feuille", ["Ventes", " VENTES "])
+def test_lit_la_feuille_ventes_meme_si_elle_n_est_pas_la_premiere(nom_feuille):
+    fichier = creer_classeur(
+        {
+            "Lisez-moi": pd.DataFrame({"Description": ["Présentation"]}),
+            nom_feuille: pd.DataFrame({"Produit": ["foléré"]}),
+        }
+    )
+
+    resultat = charger_fichier(fichier)
+
+    assert list(resultat.columns) == ["Produit"]
+
+
+def test_lit_la_premiere_feuille_sans_feuille_ventes():
+    fichier = creer_classeur(
+        {
+            "Janvier": pd.DataFrame({"Produit": ["foléré"]}),
+            "Notes": pd.DataFrame({"Description": ["Présentation"]}),
+        }
+    )
+
+    resultat = charger_fichier(fichier)
+
+    assert list(resultat.columns) == ["Produit"]
+
+
 @pytest.mark.parametrize(
     ("nom", "contenu", "message"),
     [

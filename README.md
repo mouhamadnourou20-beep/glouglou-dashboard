@@ -14,7 +14,7 @@ py -3.13 -m venv .venv
 
 ## Importer un fichier
 
-Dans l'application, choisissez un fichier `.csv` ou `.xlsx` (10 Mo maximum). Pour Excel, l'application lit la première feuille. Les fichiers restent en mémoire et ne sont pas enregistrés par le tableau de bord.
+Dans l'application, choisissez un fichier `.csv` ou `.xlsx` (10 Mo maximum). Pour Excel, l'application lit la feuille nommée « Ventes » ; si elle n'existe pas, elle lit la première feuille. Les fichiers restent en mémoire et ne sont pas enregistrés par le tableau de bord.
 
 Les colonnes obligatoires sont :
 

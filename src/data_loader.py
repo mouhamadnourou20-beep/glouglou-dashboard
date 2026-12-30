@@ -12,6 +12,7 @@ MAX_UPLOAD_SIZE_MB = 10
 MAX_UPLOAD_SIZE_BYTES = MAX_UPLOAD_SIZE_MB * 1024 * 1024
 MAX_EXCEL_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 MAX_EXCEL_ARCHIVE_FILES = 1000
+FEUILLE_VENTES = "ventes"
 
 
 class FichierImporte(Protocol):
@@ -36,8 +37,22 @@ def _verifier_archive_excel(contenu: bytes) -> None:
         )
 
 
+def _lire_excel(contenu: bytes) -> pd.DataFrame:
+    """Lit la feuille « Ventes » si elle existe, sinon la première feuille."""
+    with pd.ExcelFile(io.BytesIO(contenu), engine="openpyxl") as classeur:
+        feuille = next(
+            (
+                nom
+                for nom in classeur.sheet_names
+                if nom.strip().lower() == FEUILLE_VENTES
+            ),
+            classeur.sheet_names[0],
+        )
+        return pd.read_excel(classeur, sheet_name=feuille)
+
+
 def charger_fichier(fichier: FichierImporte) -> pd.DataFrame:
-    """Lit un CSV ou la première feuille d'un XLSX sans enregistrer le fichier."""
+    """Lit un CSV ou les ventes d'un XLSX sans enregistrer le fichier."""
     extension = Path(fichier.name).suffix.lower()
     if extension not in {".csv", ".xlsx"}:
         raise ValueError("Format non pris en charge : choisissez un fichier .xlsx ou .csv.")
@@ -68,10 +83,7 @@ def charger_fichier(fichier: FichierImporte) -> pd.DataFrame:
                     engine="python",
                 )
         else:
-            donnees = pd.read_excel(
-                io.BytesIO(contenu),
-                engine="openpyxl",
-            )
+            donnees = _lire_excel(contenu)
     except ImportError as erreur:
         raise ValueError(
             "La lecture Excel nécessite la dépendance openpyxl. "
