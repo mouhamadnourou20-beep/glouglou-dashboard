@@ -1,9 +1,16 @@
 """Validation des ventes sans modifier le tableau importé."""
 
 from dataclasses import dataclass, field
-from numbers import Number
 
 import pandas as pd
+
+from src.normalisation import (
+    convertir_dates,
+    convertir_nombres,
+    est_vide,
+    renommer_colonnes,
+    retirer_totaux_finaux,
+)
 
 
 COLONNES_OBLIGATOIRES = (
@@ -17,6 +24,14 @@ COLONNES_OBLIGATOIRES = (
 COLONNE_REMISE = "Remise_FCFA"
 COLONNE_COUT_TOTAL = "Cout_produits_FCFA"
 COLONNE_COUT_UNITAIRE = "Cout_unitaire_FCFA"
+COLONNE_PAIEMENT = "Mode_paiement"
+COLONNES_CONNUES = (
+    *COLONNES_OBLIGATOIRES,
+    COLONNE_REMISE,
+    COLONNE_COUT_TOTAL,
+    COLONNE_COUT_UNITAIRE,
+    COLONNE_PAIEMENT,
+)
 
 
 @dataclass
@@ -48,6 +63,7 @@ def valider_ventes(donnees: pd.DataFrame) -> RapportValidation:
         )
         return rapport
 
+    donnees = renommer_colonnes(donnees, COLONNES_CONNUES)
     colonnes_absentes = [
         colonne
         for colonne in COLONNES_OBLIGATOIRES
@@ -59,7 +75,15 @@ def valider_ventes(donnees: pd.DataFrame) -> RapportValidation:
         )
         return rapport
 
-    copie = donnees.copy(deep=True)
+    copie, nombre_totaux = retirer_totaux_finaux(donnees)
+    if nombre_totaux:
+        rapport.avertissements.append(
+            f"{nombre_totaux} ligne(s) de total en fin de fichier ignorée(s) : "
+            "elles ne sont pas comptées comme des ventes."
+        )
+    if copie.empty:
+        rapport.erreurs.append("Le fichier ne contient aucune ligne de vente.")
+        return rapport
     anomalies: list[dict[str, object]] = []
 
     def signaler(masque: pd.Series, message: str) -> None:
@@ -88,7 +112,7 @@ def valider_ventes(donnees: pd.DataFrame) -> RapportValidation:
 
     for colonne in ("Produit", "Format"):
         valeur = copie[colonne]
-        manquante = valeur.isna() | valeur.astype(str).str.strip().eq("")
+        manquante = est_vide(valeur)
         if manquante.any():
             rapport.erreurs.append(
                 f"{int(manquante.sum())} valeur(s) manquante(s) dans « {colonne} »."
@@ -96,23 +120,8 @@ def valider_ventes(donnees: pd.DataFrame) -> RapportValidation:
             signaler(manquante, f"Valeur manquante : {colonne}")
 
     date_brute = copie["Date"]
-    date_manquante = date_brute.isna() | date_brute.astype(str).str.strip().eq("")
-    date_iso = date_brute.astype(str).str.strip().str.match(
-        r"^\d{4}-\d{2}-\d{2}(?:$|[ T])"
-    )
-    dates = pd.to_datetime(
-        date_brute.where(date_iso),
-        errors="coerce",
-    )
-    dates_autres = pd.to_datetime(
-        date_brute.where(~date_iso),
-        errors="coerce",
-        dayfirst=True,
-    )
-    date_numerique = date_brute.map(
-        lambda valeur: isinstance(valeur, Number) and not isinstance(valeur, bool)
-    )
-    dates = dates.fillna(dates_autres).mask(date_numerique)
+    date_manquante = est_vide(date_brute)
+    dates = convertir_dates(date_brute)
     dates_invalides = ~date_manquante & dates.isna()
     if date_manquante.any():
         rapport.erreurs.append(
@@ -133,8 +142,8 @@ def valider_ventes(donnees: pd.DataFrame) -> RapportValidation:
         "Chiffre_affaires_FCFA",
     ):
         brut = copie[colonne]
-        manquante = brut.isna() | brut.astype(str).str.strip().eq("")
-        numerique = pd.to_numeric(brut, errors="coerce")
+        manquante = est_vide(brut)
+        numerique = convertir_nombres(brut)
         infinie = numerique.isin([float("inf"), float("-inf")])
         invalide = ~manquante & (numerique.isna() | infinie)
         numerique = numerique.mask(infinie)
@@ -147,33 +156,30 @@ def valider_ventes(donnees: pd.DataFrame) -> RapportValidation:
             rapport.erreurs.append(
                 f"{int(invalide.sum())} valeur(s) non numérique(s) dans « {colonne} »."
             )
-            signaler(invalide, f"Valeur non numérique : {colonne}")
+            signaler(invalide, f"Valeur non numérique ou ambiguë : {colonne}")
         valeurs_numeriques[colonne] = numerique
         copie[f"_{colonne}"] = numerique
 
     if COLONNE_REMISE in copie.columns:
         remise_brute = copie[COLONNE_REMISE]
-        remise_manquante = (
-            remise_brute.isna() | remise_brute.astype(str).str.strip().eq("")
-        )
-        remise = pd.to_numeric(remise_brute, errors="coerce")
+        remise_manquante = est_vide(remise_brute)
+        remise = convertir_nombres(remise_brute).mask(remise_manquante, 0.0)
         remise_infinie = remise.isin([float("inf"), float("-inf")])
         remise_invalide = ~remise_manquante & (
             remise.isna() | remise_infinie
         )
         remise = remise.mask(remise_infinie)
         if remise_manquante.any():
-            rapport.erreurs.append(
-                f"{int(remise_manquante.sum())} valeur(s) manquante(s) "
-                f"dans « {COLONNE_REMISE} »."
+            rapport.avertissements.append(
+                f"{int(remise_manquante.sum())} remise(s) vide(s) dans "
+                f"« {COLONNE_REMISE} », comptée(s) comme zéro."
             )
-            signaler(remise_manquante, f"Valeur manquante : {COLONNE_REMISE}")
         if remise_invalide.any():
             rapport.erreurs.append(
                 f"{int(remise_invalide.sum())} valeur(s) non numérique(s) "
                 f"dans « {COLONNE_REMISE} »."
             )
-            signaler(remise_invalide, f"Valeur non numérique : {COLONNE_REMISE}")
+            signaler(remise_invalide, f"Valeur non numérique ou ambiguë : {COLONNE_REMISE}")
         remise_negative = remise.notna() & (remise < 0)
         if remise_negative.any():
             rapport.erreurs.append(
@@ -225,8 +231,8 @@ def valider_ventes(donnees: pd.DataFrame) -> RapportValidation:
 
     def lire_colonne_cout(colonne: str, libelle: str) -> tuple[pd.Series, bool]:
         cout_brut = copie[colonne]
-        cout_manquant = cout_brut.isna() | cout_brut.astype(str).str.strip().eq("")
-        cout = pd.to_numeric(cout_brut, errors="coerce")
+        cout_manquant = est_vide(cout_brut)
+        cout = convertir_nombres(cout_brut)
         cout_invalide = (
             cout_manquant
             | cout.isna()

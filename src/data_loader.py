@@ -68,12 +68,14 @@ def charger_fichier(fichier: FichierImporte) -> pd.DataFrame:
 
     try:
         if extension == ".csv":
+            # Tout est lu comme du texte : sinon « 1.200 » deviendrait 1,2 sans alerte.
             try:
                 donnees = pd.read_csv(
                     io.BytesIO(contenu),
                     encoding="utf-8-sig",
                     sep=None,
                     engine="python",
+                    dtype=str,
                 )
             except UnicodeDecodeError:
                 donnees = pd.read_csv(
@@ -81,6 +83,7 @@ def charger_fichier(fichier: FichierImporte) -> pd.DataFrame:
                     encoding="cp1252",
                     sep=None,
                     engine="python",
+                    dtype=str,
                 )
         else:
             donnees = _lire_excel(contenu)

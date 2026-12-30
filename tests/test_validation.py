@@ -212,7 +212,6 @@ def test_cout_total_manquant_ou_invalide_est_signale_sans_benefice(cout):
         ("Quantite", None, "valeur(s) manquante(s)"),
         ("Prix_unitaire_FCFA", "inconnu", "valeur(s) non numérique(s)"),
         ("Chiffre_affaires_FCFA", None, "valeur(s) manquante(s)"),
-        ("Remise_FCFA", None, "valeur(s) manquante(s)"),
         ("Remise_FCFA", "inconnue", "valeur(s) non numérique(s)"),
     ],
 )

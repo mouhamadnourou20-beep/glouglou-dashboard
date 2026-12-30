@@ -24,7 +24,14 @@ Les colonnes obligatoires sont :
 
 `Date`, `Produit`, `Format`, `Quantite`, `Prix_unitaire_FCFA`, `Chiffre_affaires_FCFA`
 
-Les autres colonnes sont facultatives. `Remise_FCFA` est soustraite du produit quantité × prix ; si la colonne est absente, la remise vaut zéro. `Mode_paiement` permet d'afficher la répartition des paiements. Pour le bénéfice brut, `Cout_produits_FCFA` est utilisé directement s'il est complet ; sinon, `Cout_unitaire_FCFA` peut être multiplié par la quantité s'il est complet. Les coûts manquants ou invalides ne sont pas inventés.
+L'import accepte les écritures courantes :
+
+- **Colonnes :** accents, majuscules et variantes proches (`Quantité`, `Prix unitaire`, `Chiffre d'affaires`).
+- **Montants :** `1 200`, `1200 FCFA`, `1 200,50`. Un montant ambigu comme `1,200` ou `1.200` est refusé.
+- **Dates :** `01/02/2025` (jour/mois/année), `2025-02-01`, `1 février 2025`.
+- **Total :** les lignes « TOTAL » en fin de fichier sont ignorées et signalées.
+
+Les autres colonnes sont facultatives. `Remise_FCFA` est soustraite du produit quantité × prix ; si la colonne est absente ou la case vide, la remise vaut zéro. `Mode_paiement` permet d'afficher la répartition des paiements. Pour le bénéfice brut, `Cout_produits_FCFA` est utilisé directement s'il est complet ; sinon, `Cout_unitaire_FCFA` peut être multiplié par la quantité s'il est complet. Les coûts manquants ou invalides ne sont pas inventés.
 
 Le rapport de validation signale les valeurs manquantes, les dates illisibles, les doublons, les quantités/prix non positifs et les chiffres d'affaires incohérents. Les anomalies doivent être vérifiées dans le fichier source ; l'application ne corrige ni ne supprime silencieusement les ventes.
 
